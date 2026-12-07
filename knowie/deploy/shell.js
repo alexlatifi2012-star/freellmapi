@@ -4,7 +4,7 @@
  * Usato dal deploy serverless (Supabase Edge Function) e come sorgente unica.
  */
 
-const CDN = 'https://cdn.jsdelivr.net/gh/alexlatifi2012-star/freellmapi@954dc3a/knowie';
+const CDN = 'https://cdn.jsdelivr.net/gh/alexlatifi2012-star/freellmapi@e371210/knowie';
 
 const HTML = [
   '<!doctype html>',
