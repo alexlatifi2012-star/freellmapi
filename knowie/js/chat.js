@@ -33,7 +33,7 @@ export function viewHome() {
         <div class="q-icon" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:#c4b5fd">${icon('key', 20)}</div>
         <div class="grow">
           <div class="card-title">Collega la tua AI</div>
-          <div class="card-sub">Serve solo una volta: chiave di FreeLLMAPI (o di un provider gratuito).</div>
+          <div class="card-sub">Serve solo una volta: una chiave Gemini gratuita (o un altro provider).</div>
         </div>
       </div>
       <button class="btn btn--primary btn--block" style="margin-top:12px" data-action="open-settings">${icon('settings', 17)} Configura ora</button>

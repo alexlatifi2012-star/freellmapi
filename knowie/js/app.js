@@ -250,7 +250,7 @@ function showOnboarding() {
     <button class="btn btn--primary btn--block btn--lg" style="margin-top:14px" data-action="onboard-done">
       Iniziamo
     </button>
-    <p class="tiny muted center" style="margin-top:12px">Poi collega l’AI in Impostazioni. Con FreeLLMAPI non paghi nulla.</p>
+    <p class="tiny muted center" style="margin-top:12px">Poi collega l’AI in Impostazioni: basta una chiave Gemini gratuita.</p>
   `, {
     onMount(sheet) {
       const input = sheet.querySelector('#onbName');

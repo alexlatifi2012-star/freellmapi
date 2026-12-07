@@ -61,8 +61,8 @@ export function viewSettings() {
 
         <div class="field" style="margin-top:14px">
           <label>Chiave API</label>
-          <input class="input" id="setApiKey" type="password" value="${esc(s.apiKey)}" placeholder="sk-… oppure la unified key di FreeLLMAPI" autocapitalize="off" autocorrect="off" spellcheck="false">
-          <div class="field-hint">Resta salvata solo in questo browser. Se usi FreeLLMAPI è la <b>unified key</b> della pagina Keys.</div>
+          <input class="input" id="setApiKey" type="password" value="${esc(s.apiKey)}" placeholder="Incolla qui la chiave API" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <div class="field-hint">Resta salvata solo in questo browser, sul tuo dispositivo. Per Gemini: la trovi su <b>aistudio.google.com/apikey</b>.</div>
         </div>
 
         <div class="field" style="margin-top:14px">
@@ -129,7 +129,7 @@ export function viewSettings() {
 
     <p class="tiny muted center" style="margin-top:18px;padding:0 12px">
       Knowie non ha classifiche, non ha contenuti di altre persone e non ha nulla da pagare.
-      L’unico costo possibile è quello del provider AI che scegli: con FreeLLMAPI è zero.
+      L’unico costo possibile è quello del provider AI che scegli: con Gemini, nel piano gratuito, è zero.
     </p>
     <div style="height:24px"></div>
   </div></div>`;
