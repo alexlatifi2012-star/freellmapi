@@ -1,0 +1,237 @@
+/* ============================================================
+   store.js — dati locali (IndexedDB) + impostazioni (localStorage)
+   Tutto resta sul dispositivo: nessun account, nessun server.
+   ============================================================ */
+
+const DB_NAME = 'knowie';
+const DB_VERSION = 1;
+const STORE = 'kv';
+const SETTINGS_KEY = 'knowie.settings.v1';
+
+let dbPromise = null;
+
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB non disponibile in questo browser'));
+      return;
+    }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+async function idbGet(key, fallback = null) {
+  try {
+    const db = await openDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).get(key);
+      req.onsuccess = () => resolve(req.result === undefined ? fallback : req.result);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (err) {
+    console.warn('[store] lettura fallita', err);
+    return fallback;
+  }
+}
+
+async function idbSet(key, value) {
+  try {
+    const db = await openDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(value, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (err) {
+    console.warn('[store] scrittura fallita', err);
+    return false;
+  }
+}
+
+async function idbDel(key) {
+  try {
+    const db = await openDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).delete(key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (err) {
+    console.warn('[store] cancellazione fallita', err);
+    return false;
+  }
+}
+
+/* ------------------------------ API ------------------------------ */
+
+export const uid = (prefix = 'id') =>
+  `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+export const data = {
+  async loadChats() {
+    const v = await idbGet('chats', []);
+    return Array.isArray(v) ? v : [];
+  },
+  saveChats(chats) {
+    return idbSet('chats', chats);
+  },
+  async loadPlans() {
+    const v = await idbGet('plans', []);
+    return Array.isArray(v) ? v : [];
+  },
+  savePlans(plans) {
+    return idbSet('plans', plans);
+  },
+  async loadDecks() {
+    const v = await idbGet('decks', []);
+    return Array.isArray(v) ? v : [];
+  },
+  saveDecks(decks) {
+    return idbSet('decks', decks);
+  },
+  async clearAll() {
+    await Promise.all([idbDel('chats'), idbDel('plans'), idbDel('decks')]);
+  },
+  async exportAll() {
+    return {
+      app: 'knowie',
+      version: DB_VERSION,
+      exportedAt: new Date().toISOString(),
+      chats: await idbGet('chats', []),
+      plans: await idbGet('plans', []),
+      decks: await idbGet('decks', []),
+      settings: loadSettings(),
+    };
+  },
+  async importAll(payload) {
+    if (!payload || payload.app !== 'knowie') throw new Error('File non valido: non è un backup di Knowie.');
+    if (Array.isArray(payload.chats)) await idbSet('chats', payload.chats);
+    if (Array.isArray(payload.plans)) await idbSet('plans', payload.plans);
+    if (Array.isArray(payload.decks)) await idbSet('decks', payload.decks);
+    if (payload.settings && typeof payload.settings === 'object') saveSettings(payload.settings);
+  },
+};
+
+/* --------------------------- impostazioni --------------------------- */
+
+export const PROVIDERS = {
+  freellmapi: {
+    id: 'freellmapi',
+    label: 'FreeLLMAPI (consigliato)',
+    baseUrl: 'http://localhost:3001/v1',
+    model: 'auto',
+    keyUrl: 'https://github.com/tashfeenahmed/freellmapi',
+    hint: 'Il router gratuito di questo progetto: decine di provider dietro un’unica chiave. Scegli il modello "auto" e lascia che scelga lui.',
+    vision: true,
+    needsKey: true,
+    local: true,
+  },
+  gemini: {
+    id: 'gemini',
+    label: 'Google Gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model: 'gemini-2.5-flash',
+    keyUrl: 'https://aistudio.google.com/apikey',
+    hint: 'Chiave gratuita da Google AI Studio. Ottimo per foto di esercizi e appunti (legge le immagini).',
+    vision: true,
+    needsKey: true,
+  },
+  groq: {
+    id: 'groq',
+    label: 'Groq',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    model: 'llama-3.3-70b-versatile',
+    keyUrl: 'https://console.groq.com/keys',
+    hint: 'Molto veloce, piano gratuito generoso.',
+    vision: false,
+    needsKey: true,
+  },
+  cerebras: {
+    id: 'cerebras',
+    label: 'Cerebras',
+    baseUrl: 'https://api.cerebras.ai/v1',
+    model: 'llama-3.3-70b',
+    keyUrl: 'https://cloud.cerebras.ai',
+    hint: 'Risposte quasi istantanee, piano gratuito.',
+    vision: false,
+    needsKey: true,
+  },
+  openrouter: {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    model: 'meta-llama/llama-3.3-70b-instruct:free',
+    keyUrl: 'https://openrouter.ai/keys',
+    hint: 'Tanti modelli gratuiti (:free) con una sola chiave.',
+    vision: true,
+    needsKey: true,
+  },
+  mistral: {
+    id: 'mistral',
+    label: 'Mistral',
+    baseUrl: 'https://api.mistral.ai/v1',
+    model: 'mistral-small-latest',
+    keyUrl: 'https://console.mistral.ai/api-keys',
+    hint: 'Piano gratuito sperimentale.',
+    vision: false,
+    needsKey: true,
+  },
+  custom: {
+    id: 'custom',
+    label: 'Altro (OpenAI-compatibile)',
+    baseUrl: '',
+    model: '',
+    keyUrl: null,
+    hint: 'Qualsiasi server con API /chat/completions compatibile OpenAI (es. Ollama, LM Studio, un tuo proxy).',
+    vision: true,
+    needsKey: false,
+  },
+};
+
+export const DEFAULT_SETTINGS = {
+  provider: 'freellmapi',
+  baseUrl: PROVIDERS.freellmapi.baseUrl,
+  apiKey: '',
+  model: PROVIDERS.freellmapi.model,
+  name: 'Studente',
+  theme: 'dark',
+  onboarded: false,
+};
+
+export function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return { ...DEFAULT_SETTINGS, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(patch = {}) {
+  const next = { ...loadSettings(), ...patch };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  } catch (err) {
+    console.warn('[store] impossibile salvare le impostazioni', err);
+  }
+  return next;
+}
+
+export function isConfigured(settings = loadSettings()) {
+  const provider = PROVIDERS[settings.provider] || PROVIDERS.custom;
+  if (!settings.baseUrl) return false;
+  if (provider.needsKey && !settings.apiKey) return false;
+  return true;
+}
