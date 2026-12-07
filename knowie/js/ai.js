@@ -56,6 +56,7 @@ function friendly(status, bodyText) {
   if (status === 401 || status === 403) {
     return new AIError('La chiave API non è valida o non ha permessi.', {
       status,
+      needsSetup: true,
       hint: 'Controlla la chiave nelle Impostazioni. Se usi FreeLLMAPI, è la "unified key" che trovi in alto nella pagina Keys della dashboard.',
     });
   }
@@ -68,6 +69,7 @@ function friendly(status, bodyText) {
   if (status === 404) {
     return new AIError('Endpoint o modello non trovato (404).', {
       status,
+      needsSetup: true,
       hint: 'Verifica l’URL di base (es. deve finire con /v1) e il nome del modello.',
     });
   }
@@ -155,8 +157,12 @@ export async function chat({
     res = await doFetch(json, Boolean(onDelta));
   } catch (err) {
     if (err && err.name === 'AbortError') throw err;
+    const local = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(baseUrl);
     throw new AIError('Non riesco a raggiungere l’AI.', {
-      hint: `Controlla che il server sia acceso e raggiungibile da questo dispositivo: ${baseUrl}`,
+      hint: local
+        ? 'L’indirizzo “localhost” esiste solo su un computer con il server FreeLLMAPI acceso: su iPad non c’è. Apri Impostazioni, scegli Gemini (o un altro provider) e incolla la sua chiave.'
+        : 'Controlla di essere connesso a internet e che indirizzo e chiave del provider siano giusti (Impostazioni).',
+      needsSetup: local,
       cause: err,
     });
   }

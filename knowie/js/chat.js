@@ -204,6 +204,13 @@ export async function sendFromComposer() {
   const attachments = (S.attachments || []).slice();
   if (!text && !attachments.length) return;
 
+  // Senza provider configurato non ha senso chiamare l'AI: mandiamo alle Impostazioni.
+  if (!isConfigured(S.settings)) {
+    toast('Prima collega l’AI: incolla la chiave in Impostazioni.');
+    navigate('#/settings');
+    return;
+  }
+
   S.attachments = [];
   S.draft = '';
   if (input) { input.value = ''; autoGrow(input); }
@@ -333,6 +340,7 @@ async function streamAssistant(chatObj) {
     } else if (err instanceof AIError) {
       placeholder.error = err.message;
       placeholder.hint = err.hint || '';
+      if (err.needsSetup) placeholder.action = 'settings';
     } else {
       placeholder.error = err?.message || 'Errore sconosciuto.';
     }

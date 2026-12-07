@@ -200,10 +200,12 @@ export const PROVIDERS = {
 };
 
 export const DEFAULT_SETTINGS = {
-  provider: 'freellmapi',
-  baseUrl: PROVIDERS.freellmapi.baseUrl,
+  // Default: Gemini, così una installazione nuova non punta a localhost
+  // (che su iPad/telefono non esiste) e la schermata Impostazioni è già pronta.
+  provider: 'gemini',
+  baseUrl: PROVIDERS.gemini.baseUrl,
   apiKey: '',
-  model: PROVIDERS.freellmapi.model,
+  model: PROVIDERS.gemini.model,
   name: 'Studente',
   theme: 'dark',
   onboarded: false,
@@ -213,7 +215,24 @@ export function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
-    return { ...DEFAULT_SETTINGS, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+    let merged = { ...DEFAULT_SETTINGS, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+
+    // Migrazione una-tantum: FreeLLMAPI su localhost non può funzionare da iPad
+    // o telefono (quel server esiste solo sul computer). Portiamo su Gemini.
+    const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(merged.baseUrl || '');
+    if (merged.provider === 'freellmapi' && isLocal && !merged.localMigrated) {
+      merged = {
+        ...merged,
+        provider: 'gemini',
+        baseUrl: PROVIDERS.gemini.baseUrl,
+        model: PROVIDERS.gemini.model,
+        apiKey: '',
+        localMigrated: true,
+      };
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged)); } catch { /* ignore */ }
+    }
+
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

@@ -61,7 +61,7 @@ export function messageHtml(msg, { isLast = false } = {}) {
   }
 
   const body = msg.error
-    ? `<div class="feedback feedback--no">${icon('info', 16)} <strong>Non ce l’ho fatta.</strong><br>${esc(msg.error)}${msg.hint ? `<br><span class="tiny muted">${esc(msg.hint)}</span>` : ''}</div>`
+    ? `<div class="feedback feedback--no">${icon('info', 16)} <strong>Non ce l’ho fatta.</strong><br>${esc(msg.error)}${msg.hint ? `<br><span class="tiny muted">${esc(msg.hint)}</span>` : ''}${msg.action === 'settings' ? `<div style="margin-top:10px"><button class="btn btn--primary" style="padding:9px 15px;font-size:13.5px" data-action="open-settings">Apri Impostazioni</button></div>` : ''}</div>`
     : msg.content
       ? renderMarkdown(msg.content)
       : `<span class="typing"><i></i><i></i><i></i></span>`;
