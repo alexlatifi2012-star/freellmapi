@@ -254,7 +254,15 @@ function showOnboarding() {
   `, {
     onMount(sheet) {
       const input = sheet.querySelector('#onbName');
-      if (input) setTimeout(() => input.focus(), 350);
+      if (!input) return;
+      // Enter nella tastiera conferma e chiude l'onboarding.
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        input.blur();
+        const done = sheet.querySelector('[data-action="onboard-done"]');
+        if (done) done.click();
+      });
     },
   });
 }

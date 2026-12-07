@@ -1156,3 +1156,8 @@ p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
+
+/* -------------------------- attributo hidden -------------------------- */
+/* Le classi con display:flex/grid vincerebbero sull'attributo hidden:
+   senza questa regola il velo del pannello resta sopra l'app e blocca i tocchi. */
+[hidden] { display: none !important; }
