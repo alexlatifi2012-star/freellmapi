@@ -16,7 +16,6 @@ const ASSETS = [
   BASE + '/js/chat.js',
   BASE + '/js/features.js',
   BASE + '/js/settings.js',
-  './manifest.webmanifest',
   BASE + '/icons/icon-180.png',
   BASE + '/icons/mascot.svg'
 ];
