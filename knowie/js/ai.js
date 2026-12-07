@@ -302,6 +302,40 @@ export function parseJSON(text) {
 }
 
 /** Verifica rapida della configurazione. */
+/**
+ * Chiede al provider l'elenco dei modelli disponibili (GET /models).
+ * Serve per non dover indovinare i nomi dei modelli a mano.
+ */
+export async function listModels() {
+  const { baseUrl, apiKey } = endpoint();
+  if (!baseUrl) {
+    throw new AIError('Manca l’indirizzo del provider.', { hint: 'Apri Impostazioni e scegli un provider.' });
+  }
+  let res;
+  try {
+    res = await fetch(`${baseUrl}/models`, {
+      headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+    });
+  } catch (err) {
+    throw new AIError('Non riesco a scaricare la lista dei modelli.', {
+      hint: 'Controlla la connessione: puoi comunque scrivere il nome del modello a mano.',
+      cause: err,
+    });
+  }
+  if (!res.ok) {
+    throw new AIError('Il provider non mi ha dato la lista dei modelli.', {
+      hint: 'Controlla la chiave. Se non funziona, scrivi il nome del modello a mano nel campo Modello.',
+    });
+  }
+  let json = null;
+  try { json = await res.json(); } catch { /* ignore */ }
+  const arr = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
+  return arr
+    .map((m) => (m && (m.id || m.name)) || '')
+    .filter((x) => typeof x === 'string' && x)
+    .sort();
+}
+
 export async function testConnection() {
   const started = performance.now();
   const { model } = endpoint();

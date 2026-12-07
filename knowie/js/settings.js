@@ -7,7 +7,7 @@ import {
   saveSettings, loadSettings, data,
 } from './core.js';
 import { PROVIDERS, isConfigured } from './store.js';
-import { testConnection } from './ai.js';
+import { testConnection, listModels } from './ai.js';
 import { icon } from './icons.js';
 import { mascot } from './mascot.js';
 
@@ -68,7 +68,8 @@ export function viewSettings() {
         <div class="field" style="margin-top:14px">
           <label>Modello</label>
           <input class="input" id="setModel" value="${esc(s.model)}" placeholder="auto" autocapitalize="off" autocorrect="off" spellcheck="false">
-          <div class="field-hint">Con FreeLLMAPI lascia <b>auto</b>: il router sceglie il modello gratuito migliore.</div>
+          <div class="field-hint">Puoi scriverlo a mano oppure scaricare la lista vera qui sotto. Con FreeLLMAPI lascia <b>auto</b>.</div>
+          <button class="btn btn--ghost btn--block" style="margin-top:8px" data-action="settings-models">${icon('search', 16)} Modelli disponibili</button>
         </div>
 
         <div class="row" style="margin-top:16px;gap:8px">
@@ -202,6 +203,43 @@ export async function handleSettingsAction(action, el) {
           out.innerHTML = `<div class="feedback feedback--no"><b>Non funziona.</b><br>${esc(err.message || 'Errore')}${err.hint ? `<br><span class="tiny muted">${esc(err.hint)}</span>` : ''}</div>`;
         }
       }
+      return true;
+    }
+
+    case 'settings-models': {
+      S.settings = saveSettings(readForm());
+      toast('Chiedo la lista al provider…');
+      let models = [];
+      try {
+        models = await listModels();
+      } catch (err) {
+        toast(err?.message || 'Non riesco a leggere la lista dei modelli');
+        return true;
+      }
+      if (!models.length) {
+        toast('Nessun modello restituito: scrivi il nome a mano.');
+        return true;
+      }
+      openSheet(`
+        <div class="sheet-title">Modelli disponibili</div>
+        <div class="sheet-sub">Lista letta ora dal provider: tocca quello che vuoi usare.</div>
+        <div class="stack" style="--gap:6px;max-height:58dvh;overflow:auto">
+          ${models.map((m) => `<button class="btn btn--ghost btn--block" data-action="settings-pick-model" data-model="${esc(m)}" style="justify-content:flex-start;font-size:13px;text-align:left">${esc(m)}</button>`).join('')}
+        </div>
+        <button class="btn btn--ghost btn--block" style="margin-top:10px" data-action="close-sheet">Chiudi</button>
+      `);
+      return true;
+    }
+
+    case 'settings-pick-model': {
+      const model = el?.dataset?.model || '';
+      if (!model) return true;
+      S.settings = saveSettings({ model });
+      const input = document.getElementById('setModel');
+      if (input) input.value = model;
+      closeSheet();
+      toast(`Modello impostato: ${model}`);
+      render();
       return true;
     }
 
