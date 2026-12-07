@@ -1,6 +1,6 @@
 /* Knowie — service worker del deploy web (asset serviti dalla CDN) */
-const CACHE = 'knowie-v3';
-const BASE = 'https://cdn.jsdelivr.net/gh/alexlatifi2012-star/freellmapi@1650f82/knowie';
+const CACHE = 'knowie-v4';
+const BASE = 'https://cdn.jsdelivr.net/gh/alexlatifi2012-star/freellmapi@ab83c12/knowie';
 const ASSETS = [
   './index.html',
   BASE + '/app.css',
