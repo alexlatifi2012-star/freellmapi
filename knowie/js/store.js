@@ -232,6 +232,20 @@ export function loadSettings() {
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged)); } catch { /* ignore */ }
     }
 
+    // Allineamento: indirizzo e modello devono essere dello stesso servizio
+    // del provider scelto, altrimenti la chiave finisce all'endpoint sbagliato
+    // (es. chiave Groq mandata a Google → 400 "Please pass a valid API key").
+    const chosen = PROVIDERS[merged.provider];
+    if (chosen && chosen.id !== 'custom' && chosen.baseUrl) {
+      const host = (u) => {
+        try { return new URL(u).host; } catch { return ''; }
+      };
+      if (host(merged.baseUrl) !== host(chosen.baseUrl)) {
+        merged = { ...merged, baseUrl: chosen.baseUrl, model: chosen.model };
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged)); } catch { /* ignore */ }
+      }
+    }
+
     return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };

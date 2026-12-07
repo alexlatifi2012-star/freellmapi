@@ -141,12 +141,17 @@ export function mountSettings() {
   if (provider) {
     provider.addEventListener('change', () => {
       const preset = PROVIDERS[provider.value] || PROVIDERS.custom;
-      const baseUrl = document.getElementById('setBaseUrl');
-      const model = document.getElementById('setModel');
-      if (baseUrl && preset.baseUrl) baseUrl.value = preset.baseUrl;
-      if (model && preset.model) model.value = preset.model;
-      S.settings = saveSettings({ provider: provider.value });
+      const nextBaseUrl = preset.baseUrl || '';
+      const nextModel = preset.model || '';
+      const urlEl = document.getElementById('setBaseUrl');
+      const modelEl = document.getElementById('setModel');
+      if (urlEl) urlEl.value = nextBaseUrl;
+      if (modelEl) modelEl.value = nextModel;
+      // Salvo TUTTI e tre: se salvo solo il provider, il render rimette i campi
+      // vecchi e la richiesta finisce all'indirizzo del provider precedente.
+      S.settings = saveSettings({ provider: provider.value, baseUrl: nextBaseUrl, model: nextModel });
       render();
+      toast(`Provider: ${preset.label}`);
     });
   }
   const name = document.getElementById('setName');

@@ -53,6 +53,13 @@ function extractChunk(json) {
 
 function friendly(status, bodyText) {
   const snippet = String(bodyText || '').slice(0, 240).replace(/\s+/g, ' ').trim();
+  if (status === 400) {
+    return new AIError('Il provider ha rifiutato la richiesta (400).', {
+      status,
+      needsSetup: true,
+      hint: 'Quasi sempre vuol dire che la chiave non è di questo servizio: controlla in Impostazioni che Provider, indirizzo di base e chiave siano tutti dello stesso provider.',
+    });
+  }
   if (status === 401 || status === 403) {
     return new AIError('La chiave API non è valida o non ha permessi.', {
       status,
