@@ -151,10 +151,10 @@ export const PROVIDERS = {
     id: 'groq',
     label: 'Groq',
     baseUrl: 'https://api.groq.com/openai/v1',
-    model: 'openai/gpt-oss-120b',
+    model: 'qwen/qwen3.8-27b',
     keyUrl: 'https://console.groq.com/keys',
-    hint: 'Velocissimo e gratis (30 richieste/min, 1.000/giorno). Se “gpt-oss” non ti convince, tocca “Modelli disponibili” e prova qwen o kimi: cambia molto. Non legge le foto.',
-    vision: false,
+    hint: 'Qwen 3.8 27B su Groq: ~450 token/s, ragiona bene in italiano e legge anche le foto. Gratis con ~30 richieste/min e 1.000/giorno.',
+    vision: true,
     needsKey: true,
   },
   cerebras: {
